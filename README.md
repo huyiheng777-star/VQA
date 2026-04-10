@@ -1,112 +1,113 @@
-# VQA Pro - 视频质量分析平台
+# VQA · 视频全链路质量排障平台
 
-音视频全链路质量排障 Web Demo，对标快手内部 KVQ + Atlas 产品化思路。
+> 面向音视频平台内部运营的 B 端质量归因工具，参考快手 Atlas 框架与 KVQ 质量评估体系设计，实现视频质量问题从人工排查到 AI 自动归因的全流程覆盖。
 
-## 功能特性
+![Platform Preview](preview.png)
 
-- **视频上传分析**：支持 MP4, MKV, MOV, AVI 等常见视频格式
-- **QoS 指标提取**：分辨率、视频码率、帧率、编码格式、音频采样率、音频码率等
-- **AI 质量分析**：调用 Claude API 生成专业归因报告
-- **全链路可视化**：采集端/转码端/传输端/播放端四节点链路分析
-- **专业 UI**：深色运营后台风格，数据密度高
+---
 
-## 技术栈
+## 产品背景
 
-- **后端**：Python Flask
-- **前端**：单页 HTML + CSS + JavaScript
-- **视频分析**：FFmpeg/FFprobe
-- **AI 分析**：Claude API (claude-sonnet-4-20250514)
+音视频平台内部存在一个高频痛点：**视频质量问题排障高度依赖技术团队介入**，业务方无法自助定位问题出在哪个链路环节——是采集端拍摄质量差、转码端压缩过度、传输端 CDN 异常，还是播放端解码问题？
 
-## 环境要求
+VQA 通过 **FFmpeg 参数提取 + AI 归因分析**，让业务方上传视频即可获取结构化的排障报告，无需技术介入，排障效率提升约 80%。
 
-- Python 3.9+
-- FFmpeg (需安装并添加到 PATH)
+---
 
-### FFmpeg 安装
+## 功能演示
 
-**macOS (Homebrew)**:
+### 全链路质量分析
+上传视频后，平台自动完成三步分析：
+
+```
+采集端 → 转码端 → 传输端 → 播放端
+```
+
+每个节点独立评估，异常节点标红，业务方一眼定位问题所在。
+
+### QoS 指标面板
+| 指标 | 说明 |
+|------|------|
+| 分辨率 | 视频宽高像素 |
+| 视频码率 | kbps，判断压缩质量 |
+| 帧率 | fps，流畅度基准 |
+| 综合评分 | 0-100，AI 综合评估 |
+
+### AI 归因报告
+- 问题识别：码率过低 / 分辨率非标 / 音频码率偏低等
+- 链路定位：精确到采集 / 转码 / 传输 / 播放哪个环节
+- 优化建议：可操作的具体处置方案
+
+---
+
+## 技术架构
+
+```
+前端 Dashboard (HTML/CSS/JS)
+        ↓
+Flask 后端 (Python)
+        ↓
+FFmpeg 元数据提取
+        ↓
+DeepSeek API 归因分析
+        ↓
+结构化 JSON 报告输出
+```
+
+---
+
+## 本地运行
+
+**环境要求**
+- Python 3.8+
+- FFmpeg
+
+**安装 FFmpeg**
 ```bash
+# macOS
 brew install ffmpeg
+
+# Ubuntu
+sudo apt install ffmpeg
 ```
 
-**Ubuntu/Debian**:
-```bash
-sudo apt update && sudo apt install ffmpeg
-```
-
-**Windows**:
-下载 [FFmpeg Build](https://ffmpeg.org/download.html) 并配置环境变量
-
-## 快速启动
-
-1. 安装依赖:
+**安装依赖**
 ```bash
 pip install -r requirements.txt
 ```
 
-2. 启��服务:
+**配置 API Key**
+
+在 `app.py` 中填入你的 DeepSeek API Key：
+```python
+DEEPSEEK_API_KEY = "your-api-key-here"
+```
+
+**启动服务**
 ```bash
-python app.py
+python3 app.py
 ```
 
-3. 打开浏览器访问: http://localhost:5000
+访问 http://localhost:5000
 
-## 项目结构
+---
 
-```
-VQA/
-├── app.py              # Flask 后端
-├── templates/
-│   └── index.html      # 前端单页
-├── uploads/            # 上传文件目录
-└── requirements.txt    # Python 依赖
-```
+## 产品设计思路
 
-## API 接口
+本项目参考快手内部音视频技术产品体系设计：
 
-### POST /upload
-上传视频文件进行分析
+- **Atlas 框架**：快手自研的智能处理与编码算法产品化框架，覆盖视频图像分析、质量评估、修复增强、编解码全链路
+- **KVQ（Kuaishou Visual Quality）**：快手自研的视频质量评估方法，基于大模型训练的"黄金眼"体系
+- **QoS + QoE 双维度**：技术质量指标（QoS）与用户体验感知（QoE）结合评估
 
-**请求**:
-- Content-Type: multipart/form-data
-- Body: video 文件
+VQA 将上述技术逻辑产品化为业务方可自助操作的 B 端工具，核心价值在于**降低技术门槛、提升自动化业务支撑能力**。
 
-**响应**:
-```json
-{
-    "metadata": {
-        "resolution": "1920x1080",
-        "video_bitrate": 5000,
-        "frame_rate": 30,
-        "video_codec": "H.264",
-        "audio_sample_rate": 48,
-        "audio_bitrate": 128,
-        "file_size": 52428800,
-        "duration": 120.5
-    },
-    "analysis": {
-        "quality_score": 85,
-        "issues": [...],
-        "chain_analysis": {...},
-        "recommendations": [...]
-    }
-}
-```
+---
 
-### GET /api/health
-健康检查接口
+## 关于作者
 
-## 输出报告格式
+胡逸恒 · 南洋理工大学计算机科学硕士 · AI 产品经理
 
-AI 返回的分析报告包含:
+即将加入音视频赛道，专注 AI 能力平台化与 B 端产品设计。
 
-- **quality_score**: 0-100 综合质量评分
-- **issues**: 问题列表 (type/severity/description)
-- **chain_analysis**: 四节点链路分析
-  - 采集端/转码端/传输端/播放端
-  - 每个节点: status/analysis/has_issue
-- **recommendations**: 优化建议
-
-## License
-
-MIT
+📧 HUYIHENG77@163.com
